@@ -25,7 +25,7 @@ namespace DataAccessLayer
         
         public void Delete(Student student)
         {
-            Student studentFirst = _context.Students.FirstOrDefault();
+            Student studentFirst = _context.Students.Find(student.Id);
             if (studentFirst != null)
             {
                 _context.Students.Remove(studentFirst);
@@ -39,11 +39,11 @@ namespace DataAccessLayer
         }
         public IEnumerable<Student> ReadAll()
         {
-            return null;
+            return _context.Set<Student>();
         }
         public Student ReadById(int id)
         {
-            return null;
+            return _context.Students.Find(id);
         }
     }
 }

@@ -1,20 +1,22 @@
-﻿using System;
+﻿using DataAccessLayer;
+using Model;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
-using Model;
-using Newtonsoft.Json;
-using DataAccessLayer;
+using System.Runtime.Remoting.Contexts;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace BusinessLogic
 {
+    
+
     public class Logic
     {
-        private FileSystemWatcher _fileWatcher;
         private bool _isUpdating = false;
-        const string path = @"C:\Programming\IKIT\OP 3 semestr 1 pr\TextFile1.txt";
+        private string connectionString = @"Data Source = (LocalDB)\MSSQLLocalDB;AttachDbFilename='C:\Programming\IKIT\OP 3 semestr 2 pr version 3.0\OP 3 semestr 1 pr (2)\OP 3 semestr 1 pr\DataAccessLayer\Database.mdf';Integrated Security = True; Connect Timeout = 30";
 
         public event EventHandler FileChanged;
         public List<Student> students { get; set; } = new List<Student>();
@@ -22,9 +24,10 @@ namespace BusinessLogic
 
         public Logic()
         {
-            _repository= new EntityRepository(new EFContext());
-            _ = LoadStudentsFromFile(); 
-            WatchFile();
+            //_repository= new EntityRepository(new EFContext());
+            _repository = new DapperRepository(connectionString);
+            LoadStudentsFromFile(); 
+            
         }
 
         public void AddStudent(string name, string speciality, string group)
@@ -34,105 +37,37 @@ namespace BusinessLogic
                 Name = name,
                 Speciality = speciality,
                 Group = group,
-                Id=(int)DateTime.Now.Ticks
+                
             };
             _repository.Create(addStudent);
-            
+            LoadStudentsFromFile();
+            FileChanged?.Invoke(this, EventArgs.Empty);
         }
 
         public async Task LoadStudentsFromFile()
         {
-            if (!File.Exists(path)) return;
-
-            try
-            {
-                using (StreamReader reader = new StreamReader(path))
-                {
-                    List<Student> newStudents = new List<Student>();
-                    while (true)
-                    {
-                        var str = await reader.ReadLineAsync();
-                        if (str == null) break;
-
-                        var student = DeserializeStudents(str);
-                        if (student != null)
-                        {
-                            newStudents.Add(student);
-                        }
-                    }
-                    students.Clear();
-                    students.AddRange(newStudents);
-                }
-            }
-            catch (Exception)
-            {
-
-            }
+            students.Clear();
+            students = _repository.ReadAll().ToList()?? new List<Student>();
         }
 
-        public void UpdateFile()
+        public void DeleteStudent(int studentId)
         {
-            using (StreamWriter writer = new StreamWriter(path, false))
+            var student = _repository.ReadById(studentId);
+            if (student != null)
             {
-                foreach (var student in students)
-                {
-                    writer.WriteLine(SerializeStudents(student));
-                }
-            }
-        }
-
-        public string SerializeStudents(Student student)
-        {
-            return JsonConvert.SerializeObject(student);
-        }
-
-        public Student DeserializeStudents(string str)
-        {
-            return JsonConvert.DeserializeObject<Student>(str);
-        }
-
-        public void DeleteStudent(string name, string speciality, string group)
-        {
-            int index = students.FindIndex(s =>
-                s.Name.Trim().Equals(name.Trim(), StringComparison.OrdinalIgnoreCase) &&
-                s.Speciality.Trim().Equals(speciality.Trim(), StringComparison.OrdinalIgnoreCase) &&
-                s.Group.Trim().Equals(group.Trim(), StringComparison.OrdinalIgnoreCase));
-
-            if (index >= 0)
-            {
-                students.RemoveAt(index);
-                UpdateFile();
+                _repository.Delete(student);
+                LoadStudentsFromFile();
                 FileChanged?.Invoke(this, EventArgs.Empty);
             }
+
         }
 
         public List<string[]> StudentsView()
         {
-            return students.Select(s => new[] { s.Name, s.Speciality, s.Group }).ToList();
+            return students.Select(s => new[] {s.Id.ToString(), s.Name, s.Speciality, s.Group }).ToList();
         }
 
-        public void WatchFile()
-        {
-            _fileWatcher = new FileSystemWatcher(@"C:\Programming\IKIT\OP 3 semestr 1 pr", @"TextFile1.txt");
-            _fileWatcher.EnableRaisingEvents = true;
-
-            _fileWatcher.Changed += async (s, e) =>
-            {
-                if (_isUpdating) return;
-                _isUpdating = true;
-
-                try
-                {
-                    await Task.Delay(100); 
-                    await LoadStudentsFromFile();
-                    FileChanged?.Invoke(this, EventArgs.Empty);
-                }
-                finally
-                {
-                    _isUpdating = false;
-                }
-            };
-        }
+        
 
         public Dictionary<string, int> UpdateHistogram()
         {

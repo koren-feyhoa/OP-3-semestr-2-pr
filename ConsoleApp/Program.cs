@@ -7,24 +7,28 @@ using System.Text;
 using System.Threading.Tasks;
 using BusinessLogic;
 
+
 namespace ConsoleApp
 {
     internal class Program
     {
+        private static Logic logic;
         static async Task Main(string[] args)
         {
-            
-            Logic logic = new Logic();
-            logic.AddStudent("jhgg", "jhg", "khg");
+
+
+            logic = new Logic();
+            logic.FileChanged += OnStudentChanged;
+
             await logic.LoadStudentsFromFile();
             string menu = "\nВыберете пункт меню:\n" +
                 "1. Добавить нового студента\n" +
                 "2. Вывести список студентов\n" +
                 "3. Удалить студента из списка\n" +
-                "4. Вывести гистограмму\n"+
+                "4. Вывести гистограмму\n" +
                 "0. Выйти\n";
             string input = "";
-            while (input!="0")
+            while (input != "0")
             {
                 Console.WriteLine(menu);
                 input = Console.ReadLine();
@@ -39,30 +43,24 @@ namespace ConsoleApp
                             Console.WriteLine("Введите группу");
                             string group = Console.ReadLine();
                             logic.AddStudent(name, speciality, group);
-                            
+                            ShowStudents(logic.StudentsView());
                             break;
                         }
                     case "2":
                         {
                             Console.WriteLine("");
                             var students = logic.StudentsView();
-                            foreach (var student in students)
-                            {
-                                Console.WriteLine($"{student[0]} {student[1]} {student[2]}");
-                            }
+                            ShowStudents(logic.StudentsView());
                             break;
                         }
                     case "3":
                         {
-                            Console.WriteLine("Введите ФИО студента");
-                            string name = Console.ReadLine();
-                            Console.WriteLine("Введите специальность");
-                            string speciality = Console.ReadLine();
-                            Console.WriteLine("Введите группу");
-                            string group = Console.ReadLine();
+                            Console.WriteLine("Введите ID студента");
+                            string id = Console.ReadLine();
 
-                            logic.DeleteStudent(name, speciality, group);
-                            
+
+                            logic.DeleteStudent(int.Parse(id));
+                            ShowStudents(logic.StudentsView());
                             break;
                         }
                     case "4":
@@ -70,8 +68,8 @@ namespace ConsoleApp
                             var dict = logic.UpdateHistogram();
                             foreach (var student in dict)
                             {
-                                
-                                for(int i = 0;i<student.Value;i++)
+
+                                for (int i = 0; i < student.Value; i++)
                                 {
                                     Console.Write("█");
                                 }
@@ -92,6 +90,18 @@ namespace ConsoleApp
 
                         }
                 }
+            }
+        }
+
+        private static void OnStudentChanged(object sender, EventArgs e)
+        {
+            logic.LoadStudentsFromFile();
+        }
+        public static void ShowStudents(List<string[]> students)
+        {
+            foreach (var student in students)
+            {
+                Console.WriteLine($"{student[0]} {student[1]} {student[2]} {student[3]}");
             }
         }
     }
