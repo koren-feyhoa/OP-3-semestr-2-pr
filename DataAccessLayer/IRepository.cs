@@ -8,6 +8,7 @@ namespace DataAccessLayer
 {
     public interface IRepository<T> where T : new()
     {
+        
         void Create(T obj);
         IEnumerable<T> ReadAll();
         T ReadById(int id);

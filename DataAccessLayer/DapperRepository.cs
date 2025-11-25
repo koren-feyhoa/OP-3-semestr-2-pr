@@ -29,9 +29,9 @@ namespace DataAccessLayer
        
         public void Create(Student student)
         {
-            string script = @"INSERT INTO Students (Name, Speciality, [Group]) 
-                     VALUES ('"+student.Name+"', '"+student.Speciality+"', '"+student.Group+"')";
-            UseScript(script);
+            //string script = @"INSERT INTO Students (Name, Speciality, [Group]) 
+            //         VALUES ('"+student.Name+"', '"+student.Speciality.+"', '"+student.Group+"')";
+            //UseScript(script);
         }
         public IEnumerable<Student> ReadAll()
         {

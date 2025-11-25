@@ -13,21 +13,30 @@ namespace ConsoleApp
     internal class Program
     {
         private static Logic logic;
-        static async Task Main(string[] args)
+        static void Main(string[] args)
         {
 
 
             logic = new Logic();
-            logic.FileChanged += OnStudentChanged;
 
-            await logic.LoadStudentsFromFile();
             string menu = "\nВыберете пункт меню:\n" +
                 "1. Добавить нового студента\n" +
                 "2. Вывести список студентов\n" +
-                "3. Удалить студента из списка\n" +
-                "4. Вывести гистограмму\n" +
+                "3. Изменить информацию о студенте\n" +
+                "4. Удалить студента из списка\n" +
+                "5. Вывести гистограмму\n" +
                 "0. Выйти\n";
             string input = "";
+            var specialities = logic.SpecialitiesReadAll().Select(s => new
+            {
+                Id = s[0],
+                Name = s[1]
+            }).ToList();
+
+            StringBuilder sb = new StringBuilder();
+            foreach (var item in specialities)
+                sb.AppendLine($"{ item.Id}-{item.Name} "); 
+            string specialitiesString = sb.ToString();
             while (input != "0")
             {
                 Console.WriteLine(menu);
@@ -36,14 +45,26 @@ namespace ConsoleApp
                 {
                     case "1":
                         {
-                            Console.WriteLine("Введите ФИО студента");
-                            string name = Console.ReadLine();
-                            Console.WriteLine("Введите специальность");
-                            string speciality = Console.ReadLine();
-                            Console.WriteLine("Введите группу");
-                            string group = Console.ReadLine();
-                            logic.AddStudent(name, speciality, group);
-                            ShowStudents(logic.StudentsView());
+                            try
+                            {                        
+                                Console.WriteLine("Введите ФИО студента");
+                                string name = Console.ReadLine();
+                                Console.WriteLine("Введите ID специальности из предложенного списка\n");
+                                Console.WriteLine(specialitiesString);
+
+                                int idSpeciality = int.Parse(Console.ReadLine());
+                                Console.WriteLine("Введите группу");
+                                string group = Console.ReadLine();
+                            
+                                logic.AddStudent(name, idSpeciality, group);
+                                ShowStudents(logic.StudentsView());
+                                Console.WriteLine("Студент добавлен в список");
+
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.WriteLine(ex);
+                            }
                             break;
                         }
                     case "2":
@@ -55,15 +76,43 @@ namespace ConsoleApp
                         }
                     case "3":
                         {
-                            Console.WriteLine("Введите ID студента");
-                            string id = Console.ReadLine();
-
-
-                            logic.DeleteStudent(int.Parse(id));
                             ShowStudents(logic.StudentsView());
+                            try
+                            {
+                                Console.WriteLine("Введите ID студента, о котором хотите изменить информацию");
+                                int studentId = int.Parse(Console.ReadLine());
+                                Console.WriteLine("Введите ФИО студента");
+                                string name = Console.ReadLine();
+                                Console.WriteLine("Введите ID специальности из предложенного списка\n");
+                                Console.WriteLine(specialitiesString);
+                                int idSpeciality = int.Parse(Console.ReadLine());
+                                Console.WriteLine("Введите группу");
+                                string group = Console.ReadLine();
+                                logic.UpdateStudent(studentId,name, idSpeciality, group);
+                                ShowStudents(logic.StudentsView());
+                                Console.WriteLine("--- Информация успешно обновлена ---");
+                            }
+                            catch(Exception ex)
+                            {
+                                Console.WriteLine(ex);
+                            }
                             break;
                         }
                     case "4":
+                        {
+                            Console.WriteLine("Введите ID студента");
+                            string id = Console.ReadLine();
+
+                            try
+                            {
+                                logic.DeleteStudent(int.Parse(id));
+                                ShowStudents(logic.StudentsView());
+                            }
+                            catch(Exception ex)
+                            { Console.WriteLine(ex); }
+                            break;
+                        }
+                    case "5":
                         {
                             var dict = logic.UpdateHistogram();
                             foreach (var student in dict)
@@ -85,7 +134,7 @@ namespace ConsoleApp
                         }
                     default:
                         {
-                            Console.WriteLine("Ошибка ввода, попробуйте еще раз. Нужно ввести цифру от 0 до 3");
+                            Console.WriteLine("Ошибка ввода, попробуйте еще раз. Нужно ввести цифру от 0 до 5");
                             break;
 
                         }
@@ -93,10 +142,7 @@ namespace ConsoleApp
             }
         }
 
-        private static void OnStudentChanged(object sender, EventArgs e)
-        {
-            logic.LoadStudentsFromFile();
-        }
+        
         public static void ShowStudents(List<string[]> students)
         {
             foreach (var student in students)

@@ -3,6 +3,7 @@ using Model;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Data.Entity.Core.Metadata.Edm;
 using System.IO;
 using System.Linq;
 using System.Runtime.Remoting.Contexts;
@@ -15,48 +16,38 @@ namespace BusinessLogic
 
     public class Logic
     {
-        private bool _isUpdating = false;
-        private string connectionString = @"Data Source = (LocalDB)\MSSQLLocalDB;AttachDbFilename='C:\Programming\IKIT\OP 3 semestr 2 pr version 3.0\OP 3 semestr 1 pr (2)\OP 3 semestr 1 pr\DataAccessLayer\Database.mdf';Integrated Security = True; Connect Timeout = 30";
 
         public event EventHandler FileChanged;
-        public List<Student> students { get; set; } = new List<Student>();
-        IRepository<Student> _repository;
-
+        IRepository<Student> studentRepository;
+        IRepository<Speciality> specialityRepository;
+        public EFContext _context;
         public Logic()
         {
-            //_repository= new EntityRepository(new EFContext());
-            _repository = new DapperRepository(connectionString);
-            LoadStudentsFromFile(); 
+            _context = new EFContext();
+            studentRepository= new EntityStudentRepository(_context);
+            specialityRepository = new EntitySpecialityRepository(_context);
             
         }
 
-        public void AddStudent(string name, string speciality, string group)
+        public void AddStudent(string name, int idSpeciality, string group)
         {
+            var speciality = _context.Specialities.Find(idSpeciality);
             Student addStudent=new Student()
             {
                 Name = name,
-                Speciality = speciality,
+                SpecialityStudent = speciality,
                 Group = group,
-                
             };
-            _repository.Create(addStudent);
-            LoadStudentsFromFile();
+            studentRepository.Create(addStudent);
             FileChanged?.Invoke(this, EventArgs.Empty);
-        }
-
-        public async Task LoadStudentsFromFile()
-        {
-            students.Clear();
-            students = _repository.ReadAll().ToList()?? new List<Student>();
         }
 
         public void DeleteStudent(int studentId)
         {
-            var student = _repository.ReadById(studentId);
+            var student = studentRepository.ReadById(studentId);
             if (student != null)
             {
-                _repository.Delete(student);
-                LoadStudentsFromFile();
+                studentRepository.Delete(student);
                 FileChanged?.Invoke(this, EventArgs.Empty);
             }
 
@@ -64,20 +55,58 @@ namespace BusinessLogic
 
         public List<string[]> StudentsView()
         {
-            return students.Select(s => new[] {s.Id.ToString(), s.Name, s.Speciality, s.Group }).ToList();
+            var students = studentRepository.ReadAll();
+
+            if (students == null || !students.Any())
+                return new List<string[]>();
+
+            return students
+                .Where(s => s != null && s.SpecialityStudent != null) // Фильтруем null
+                .Select(s => new string[]
+                {
+            s.Id.ToString(),
+            s.Name ?? string.Empty,
+            s.SpecialityStudent.NameSpeciality ?? string.Empty,
+            s.Group ?? string.Empty
+                })
+                .ToList();
+          
         }
 
         
 
         public Dictionary<string, int> UpdateHistogram()
         {
-            if (students == null)
+            var students = studentRepository.ReadAll();
+            if (students == null || !students.Any())
                 return new Dictionary<string, int>();
 
             return students
-                .Where(s => s != null && !string.IsNullOrEmpty(s.Speciality))
-                .GroupBy(s => s.Speciality.Trim())
+                .Where(s => s != null && s.SpecialityStudent != null)
+                .GroupBy(s => s.SpecialityStudent.NameSpeciality)
                 .ToDictionary(g => g.Key, g => g.Count());
         }
+
+        public List<string[]> SpecialitiesReadAll()
+        {
+            return specialityRepository.ReadAll().Select(s => new[]
+            {
+                s.IdSpeciality.ToString(),
+                s.NameSpeciality
+            }).ToList();
+        }
+
+        public void UpdateStudent(int studentId, string name, int specialityId, string group)
+        {
+            Student student = new Student()
+            {
+                Id = studentId,
+                Name = name,
+                SpecialityStudent=_context.Specialities.Find(specialityId),
+                Group = group
+            };
+            studentRepository.Update(student);
+        }
+         
     }
 }

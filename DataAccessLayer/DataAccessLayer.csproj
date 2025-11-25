@@ -84,8 +84,15 @@
   <ItemGroup>
     <Compile Include="DapperRepository.cs" />
     <Compile Include="EFContext.cs" />
-    <Compile Include="EntityRepository.cs" />
+    <Compile Include="EntitySpecialityRepository.cs" />
+    <Compile Include="EntityStudentRepository.cs" />
+    <Compile Include="IAddSpecialities.cs" />
     <Compile Include="IRepository.cs" />
+    <Compile Include="Migrations\202511191845193_InitialCreate.cs" />
+    <Compile Include="Migrations\202511191845193_InitialCreate.Designer.cs">
+      <DependentUpon>202511191845193_InitialCreate.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Migrations\Configuration.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
@@ -114,10 +121,9 @@
     </Content>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\BusinessLogic\BusinessLogic.csproj">
-      <Project>{90893d8c-209d-4ded-a017-8eec20dbd0fa}</Project>
-      <Name>BusinessLogic</Name>
-    </ProjectReference>
+    <EmbeddedResource Include="Migrations\202511191845193_InitialCreate.resx">
+      <DependentUpon>202511191845193_InitialCreate.cs</DependentUpon>
+    </EmbeddedResource>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">

@@ -9,6 +9,8 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Windows.Forms.DataVisualization.Charting;
+using System.Xml.Linq;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 namespace DecanatPRO
 {
@@ -18,6 +20,7 @@ namespace DecanatPRO
         public Form1()
         {
             InitializeComponent();
+            listViewStudents.SelectedIndexChanged += listView1_SelectedIndexChanged;
             _logic = new Logic();
 
             _logic.FileChanged += Logic_StudentsChanged;
@@ -42,18 +45,49 @@ namespace DecanatPRO
 
 
             RefreshHistogram();
-            
+            comboBox1.DisplayMember = "Name";
+            comboBox1.ValueMember = "Id";
+            comboBox1.DataSource= _logic.SpecialitiesReadAll().Select(s => new
+            {
+                Id = s[0],
+                Name = s[1]
+            }).ToList();
+            button_SaveUpdate.Visible = false;
+            button_CancelUpdate.Visible = false;
+
+        }
+        private void UnlockFields()
+        {
+            NameAddStudentTextBox.ReadOnly = false;
+            comboBox1.Enabled = true;
+            GroupAddStudentTextBox.ReadOnly = false;
+        }
+        private void LockFields()
+        {
+            NameAddStudentTextBox.ReadOnly = true;
+            comboBox1.Enabled = false;
+            GroupAddStudentTextBox.ReadOnly = true;
         }
 
         private void Logic_StudentsChanged(object sender, EventArgs e)
         {
-            _logic.LoadStudentsFromFile();
             RefreshHistogram();
             RefreshStudentsList();
         }
 
-       
-        
+        private void listView1_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (listViewStudents.SelectedItems.Count > 0)
+            {
+                ListViewItem selectedItem = listViewStudents.SelectedItems[0];
+
+                NameAddStudentTextBox.Text = selectedItem.SubItems[1].Text; // Имя
+                comboBox1.Text = selectedItem.SubItems[2].Text; // Группа
+                GroupAddStudentTextBox.Text = selectedItem.SubItems[3].Text; // Специальность
+            }
+            LockFields();
+        }
+
 
         private void InitializeHistogram()
         {
@@ -138,35 +172,34 @@ namespace DecanatPRO
         private void button_Save_Click(object sender, EventArgs e)
         {
             if (NameAddStudentTextBox.Text.Equals(String.Empty) ||
-                SpecialityAddStudentTextBox.Text.Equals(String.Empty) ||
+                
                 GroupAddStudentTextBox.Text.Equals(String.Empty))
                 MessageBox.Show("Заполните все поля!");
 
             else
             {
 
-                _logic.AddStudent(NameAddStudentTextBox.Text, SpecialityAddStudentTextBox.Text, GroupAddStudentTextBox.Text);
+                _logic.AddStudent(NameAddStudentTextBox.Text, int.Parse(comboBox1.SelectedValue.ToString()), GroupAddStudentTextBox.Text);
                 button_Save.Enabled = false;
                 button_CleanForm.Click += (s, args) =>
                 {
                     button_Save.Enabled = true;
                 };
                 if (NameAddStudentTextBox.Text.Equals(String.Empty) ||
-                SpecialityAddStudentTextBox.Text.Equals(String.Empty) ||
                 GroupAddStudentTextBox.Text.Equals(String.Empty))
                     button_Save.Enabled = true;
                 //EventAggregator.NotifyStudentsChanged();
                 MessageBox.Show("Студент добавлен в список!");
-
+                LockFields();
             }
         }
-
+       
         private void button_CleanForm_Click(object sender, EventArgs e)
         {
             NameAddStudentTextBox.Clear();
-            SpecialityAddStudentTextBox.Clear();
             GroupAddStudentTextBox.Clear();
             button_Save.Enabled = true;
+            UnlockFields();
         }
 
         private void button_Delete_Click(object sender, EventArgs e)
@@ -178,6 +211,53 @@ namespace DecanatPRO
                 _logic.DeleteStudent(int.Parse(studentId));
                 
             }
+        }
+
+        private void button_Update_Click(object sender, EventArgs e)
+        {
+            if (listViewStudents.SelectedItems.Count > 0)
+            {
+                UnlockFields();
+                button_Update.Enabled = false;
+                button_Save.Visible = false;
+                button_CleanForm.Visible = false;
+                button_CancelUpdate.Visible = true;
+                button_SaveUpdate.Visible = true;
+            }
+            else
+            {
+                MessageBox.Show("Выберете студента из таблицы");
+            }
+        }
+
+        private void button_SaveUpdate_Click(object sender, EventArgs e)
+        {
+            var selectedItem = listViewStudents.SelectedItems[0];
+            _logic.UpdateStudent(int.Parse(selectedItem.Text), NameAddStudentTextBox.Text, int.Parse(comboBox1.SelectedValue.ToString()), GroupAddStudentTextBox.Text);
+            button_Update.Enabled = true;
+            button_Save.Visible = true;
+            button_CleanForm.Visible = true;
+            button_CancelUpdate.Visible = false;
+            button_SaveUpdate.Visible = false;
+            RefreshHistogram();
+            RefreshStudentsList();
+            MessageBox.Show("Изменения сохранены");
+            button_CleanForm_Click(sender, e);
+        }
+
+        private void button_CancelUpdate_Click(object sender, EventArgs e)
+        {
+            ListViewItem selectedItem = listViewStudents.SelectedItems[0];
+
+            NameAddStudentTextBox.Text = selectedItem.SubItems[1].Text;
+            comboBox1.Text = selectedItem.SubItems[2].Text;
+            GroupAddStudentTextBox.Text = selectedItem.SubItems[3].Text;
+
+            button_Update.Enabled = true;
+            button_Save.Visible = true;
+            button_CleanForm.Visible = true;
+            button_CancelUpdate.Visible = false;
+            button_SaveUpdate.Visible = false;
         }
     }
 }

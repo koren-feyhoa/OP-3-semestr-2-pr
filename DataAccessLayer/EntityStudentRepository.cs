@@ -6,14 +6,15 @@ using System.Data.Linq;
 using System.Linq;
 using System.Runtime.Remoting.Contexts;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace DataAccessLayer
 {
-    public class EntityRepository: IRepository<Student>
+    public class EntityStudentRepository: IRepository<Student>
     {
         private EFContext _context;
-        public EntityRepository(EFContext context)
+        public EntityStudentRepository(EFContext context)
         {
             _context = context;
         }
@@ -25,21 +26,27 @@ namespace DataAccessLayer
         
         public void Delete(Student student)
         {
-            Student studentFirst = _context.Students.Find(student.Id);
-            if (studentFirst != null)
+            if (student != null)
             {
-                _context.Students.Remove(studentFirst);
+                _context.Students.Remove(student);
                 _context.SaveChanges();
             }
 
         }
         public void Update(Student student)
         {
-            
+            var changeStudent = _context.Students.Find(student.Id);
+            if (changeStudent != null)
+            {
+                changeStudent.Name = student.Name;
+                changeStudent.SpecialityStudent=student.SpecialityStudent;
+                changeStudent.Group=student.Group;
+                _context.SaveChanges();
+            }
         }
         public IEnumerable<Student> ReadAll()
-        {
-            return _context.Set<Student>();
+        {          
+            return _context.Students.Include(c => c.SpecialityStudent);
         }
         public Student ReadById(int id)
         {

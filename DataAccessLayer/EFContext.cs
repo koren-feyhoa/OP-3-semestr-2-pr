@@ -11,6 +11,12 @@ namespace DataAccessLayer
     public class EFContext: DbContext
     {
         public DbSet<Student> Students { get; set; }
-        public EFContext() : base("name=Default") { }
+        public DbSet<Speciality> Specialities { get; set; }
+        public EFContext() : base("name=Default") 
+        {
+            //Database.SetInitializer(new DropCreateDatabaseIfModelChanges<EFContext>());
+            Database.SetInitializer<EFContext>(null);
+
+        }
     }
 }
