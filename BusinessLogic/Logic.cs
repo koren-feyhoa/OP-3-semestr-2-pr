@@ -9,6 +9,7 @@ using System.Linq;
 using System.Runtime.Remoting.Contexts;
 using System.Threading;
 using System.Threading.Tasks;
+using Ninject;
 
 namespace BusinessLogic
 {
@@ -16,26 +17,26 @@ namespace BusinessLogic
 
     public class Logic
     {
-
+        private static string connectionString = @"Data Source=(LocalDB)\MSSQLLocalDB;AttachDbFilename=C:\Users\kk964\OneDrive\Dokumente\op\OP 3 semestr 2 pr version 3.0\OP 3 semestr 1 pr (2)\OP 3 semestr 1 pr\DataAccessLayer\Database.mdf;Integrated Security=True";
         public event EventHandler FileChanged;
         IRepository<Student> studentRepository;
         IRepository<Speciality> specialityRepository;
-        public EFContext _context;
-        public Logic()
+
+        
+        public Logic(IRepository<Student> repositoryStudent, IRepository<Speciality> repositorySpeciality)
         {
-            _context = new EFContext();
-            studentRepository= new EntityStudentRepository(_context);
-            specialityRepository = new EntitySpecialityRepository(_context);
+            studentRepository = repositoryStudent;
+            specialityRepository = repositorySpeciality;
             
         }
 
         public void AddStudent(string name, int idSpeciality, string group)
         {
-            var speciality = _context.Specialities.Find(idSpeciality);
+            var specialities = specialityRepository.ReadAll();
             Student addStudent=new Student()
             {
                 Name = name,
-                SpecialityStudent = speciality,
+                Speciality = specialityRepository.ReadById(idSpeciality),
                 Group = group,
             };
             studentRepository.Create(addStudent);
@@ -61,12 +62,12 @@ namespace BusinessLogic
                 return new List<string[]>();
 
             return students
-                .Where(s => s != null && s.SpecialityStudent != null) // Фильтруем null
+                .Where(s => s != null && s.Speciality != null) 
                 .Select(s => new string[]
                 {
             s.Id.ToString(),
             s.Name ?? string.Empty,
-            s.SpecialityStudent.NameSpeciality ?? string.Empty,
+            s.Speciality.NameSpeciality ?? string.Empty,
             s.Group ?? string.Empty
                 })
                 .ToList();
@@ -82,8 +83,8 @@ namespace BusinessLogic
                 return new Dictionary<string, int>();
 
             return students
-                .Where(s => s != null && s.SpecialityStudent != null)
-                .GroupBy(s => s.SpecialityStudent.NameSpeciality)
+                .Where(s => s != null && s.Speciality != null)
+                .GroupBy(s => s.Speciality.NameSpeciality)
                 .ToDictionary(g => g.Key, g => g.Count());
         }
 
@@ -91,7 +92,7 @@ namespace BusinessLogic
         {
             return specialityRepository.ReadAll().Select(s => new[]
             {
-                s.IdSpeciality.ToString(),
+                s.Id.ToString(),
                 s.NameSpeciality
             }).ToList();
         }
@@ -102,7 +103,7 @@ namespace BusinessLogic
             {
                 Id = studentId,
                 Name = name,
-                SpecialityStudent=_context.Specialities.Find(specialityId),
+                Speciality = specialityRepository.ReadById(specialityId),
                 Group = group
             };
             studentRepository.Update(student);

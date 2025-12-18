@@ -39,14 +39,14 @@ namespace DataAccessLayer
             if (changeStudent != null)
             {
                 changeStudent.Name = student.Name;
-                changeStudent.SpecialityStudent=student.SpecialityStudent;
+                changeStudent.Speciality=student.Speciality;
                 changeStudent.Group=student.Group;
                 _context.SaveChanges();
             }
         }
         public IEnumerable<Student> ReadAll()
         {          
-            return _context.Students.Include(c => c.SpecialityStudent);
+            return _context.Students.Include(c => c.Speciality);
         }
         public Student ReadById(int id)
         {

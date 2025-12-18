@@ -11,7 +11,7 @@ using System.Windows.Forms;
 using System.Windows.Forms.DataVisualization.Charting;
 using System.Xml.Linq;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement;
-
+using Ninject;
 namespace DecanatPRO
 {
     public partial class Form1 : Form
@@ -21,7 +21,9 @@ namespace DecanatPRO
         {
             InitializeComponent();
             listViewStudents.SelectedIndexChanged += listView1_SelectedIndexChanged;
-            _logic = new Logic();
+            IKernel kernel = new StandardKernel(new EntityRepositoryModule());
+
+            _logic = kernel.Get<Logic>();
 
             _logic.FileChanged += Logic_StudentsChanged;
             listViewStudents.View = View.Details;

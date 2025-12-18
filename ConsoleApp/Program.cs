@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using BusinessLogic;
-
+using Ninject;
 
 namespace ConsoleApp
 {
@@ -16,8 +16,9 @@ namespace ConsoleApp
         static void Main(string[] args)
         {
 
+            IKernel ninjectKernel = new StandardKernel(new EntityRepositoryModule()); 
 
-            logic = new Logic();
+            logic = ninjectKernel.Get<Logic>();
 
             string menu = "\nВыберете пункт меню:\n" +
                 "1. Добавить нового студента\n" +

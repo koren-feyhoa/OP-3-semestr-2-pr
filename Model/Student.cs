@@ -12,7 +12,9 @@ namespace Model
         [Key]
         public int Id { get; set; }
         public string Name { get; set; }
-        public Speciality SpecialityStudent { get; set; }
+
+        public int SpecialityId { get; set; }
+        public virtual Speciality Speciality { get; set; }
         public string Group { get; set; }
     }
 }
